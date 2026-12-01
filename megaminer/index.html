@@ -1792,6 +1792,11 @@
                         <div id="hosted-server-config" style="display:none; margin-top:8px; padding:8px; background:rgba(142,68,173,0.1); border:1px solid #8e44ad; border-radius:4px;">
                             <label style="font-size:var(--fs-xs); color:#aaa; display:block; margin-bottom:4px;">Server Address</label>
                             <input type="text" id="hosted-server-url" value="ws://localhost:4242" placeholder="ws://host:port" style="width:100%; padding:6px; background:#222; border:1px solid #555; color:#fff; font-size:var(--fs-sm); margin-bottom:6px;">
+                            <div style="display:flex; gap:5px; margin-bottom:6px;">
+                                <select id="hosted-server-list" onchange="UI.selectHostedServer(this.value)" style="flex:1; min-width:0; padding:6px; background:#222; border:1px solid #555; color:#fff; font-size:var(--fs-sm);"></select>
+                                <button class="btn btn-small" style="width:auto;" onclick="UI.saveHostedServer()" title="Save this hosted server">Save</button>
+                                <button class="btn btn-small" style="width:auto; background:#c0392b;" onclick="UI.removeHostedServer()" title="Remove selected hosted server">&times;</button>
+                            </div>
                             <div id="hosted-account-area" style="display:flex; gap:5px; flex-wrap:wrap;">
                                 <input type="text" id="hosted-username" placeholder="Username" style="flex:1; min-width:80px; padding:6px; background:#222; border:1px solid #555; color:#fff; font-size:var(--fs-sm);">
                                 <input type="password" id="hosted-password" placeholder="Password" style="flex:1; min-width:80px; padding:6px; background:#222; border:1px solid #555; color:#fff; font-size:var(--fs-sm);">
@@ -3492,6 +3497,7 @@ class GameEngine {
 
         // 9. Handle hosted mode login/register before connecting
         if (this.settings.gamemode === 'hosted') {
+            UI.rememberHostedServer($('hosted-server-url').value);
             const hostedUsername = $('hosted-username').value.trim();
             const hostedPassword = $('hosted-password').value;
             const storedToken = false; //localStorage.getItem('mm_hosted_token');
@@ -8154,6 +8160,7 @@ class UIManager {
         // Custom servers still live in their own array for management,
         // but the ACTIVE broker is handled by GameConfig.
         this.customServers = JSON.parse(localStorage.getItem('mm_custom_servers') || '[]');
+        this.initHostedServerPicker();
         this.toastQueue = [];
         this.lastToast = { msg: null, element: null, count: 1 };
 
@@ -8417,6 +8424,93 @@ class UIManager {
     }
 
     // --- SERVER LIST LOGIC ---
+    initHostedServerPicker() {
+        try {
+            const storedServers = JSON.parse(localStorage.getItem('mm_hosted_servers') || '[]');
+            this.hostedServers = Array.isArray(storedServers)
+                ? [...new Set(storedServers.filter(url => typeof url === 'string' && /^wss?:\/\//i.test(url)).map(url => Game.normalizeServerUrl(url)))]
+                : [];
+            const storedSelection = Game.normalizeServerUrl(localStorage.getItem('mm_hosted_server_url') || '');
+            this.activeHostedServer = this.hostedServers.includes(storedSelection)
+                ? storedSelection
+                : (this.hostedServers[0] || '');
+            if (this.activeHostedServer) $('hosted-server-url').value = this.activeHostedServer;
+            this.renderHostedServerPicker();
+        } catch (e) {
+            this.hostedServers = [];
+            this.activeHostedServer = '';
+        }
+    }
+
+    renderHostedServerPicker() {
+        const picker = $('hosted-server-list');
+        if (!picker) return;
+        picker.replaceChildren();
+        const placeholder = document.createElement('option');
+        placeholder.value = '';
+        placeholder.textContent = this.hostedServers.length ? 'Choose a saved server' : 'No saved servers';
+        picker.appendChild(placeholder);
+        this.hostedServers.forEach(url => {
+            const option = document.createElement('option');
+            option.value = url;
+            option.textContent = url;
+            picker.appendChild(option);
+        });
+        picker.value = this.hostedServers.includes(this.activeHostedServer) ? this.activeHostedServer : '';
+    }
+
+    selectHostedServer(url) {
+        if (!url || !this.hostedServers.includes(url)) return;
+        this.activeHostedServer = url;
+        $('hosted-server-url').value = url;
+        localStorage.setItem('mm_hosted_server_url', url);
+    }
+
+    saveHostedServer() {
+        const url = Game.normalizeServerUrl($('hosted-server-url').value);
+        if (!/^wss?:\/\//i.test(url)) {
+            this.showToast('Enter a valid hosted server address.', 'error');
+            return;
+        }
+        $('hosted-server-url').value = url;
+        if (!this.hostedServers.includes(url)) this.hostedServers.push(url);
+        this.activeHostedServer = url;
+        localStorage.setItem('mm_hosted_servers', JSON.stringify(this.hostedServers));
+        localStorage.setItem('mm_hosted_server_url', url);
+        this.renderHostedServerPicker();
+        this.showToast('Hosted server saved.', 'success');
+    }
+
+    async removeHostedServer() {
+        const url = $('hosted-server-list').value;
+        if (!url) return;
+        const confirm = await CustomModal.show('confirm', 'Remove Server', `Remove hosted server: ${url}?`);
+        if (!confirm) return;
+        this.hostedServers = this.hostedServers.filter(server => server !== url);
+        this.activeHostedServer = this.hostedServers[0] || '';
+        localStorage.setItem('mm_hosted_servers', JSON.stringify(this.hostedServers));
+        if (this.activeHostedServer) {
+            $('hosted-server-url').value = this.activeHostedServer;
+            localStorage.setItem('mm_hosted_server_url', this.activeHostedServer);
+        } else {
+            $('hosted-server-url').value = 'ws://localhost:4242';
+            localStorage.removeItem('mm_hosted_server_url');
+        }
+        this.renderHostedServerPicker();
+        this.showToast('Hosted server removed.', 'normal');
+    }
+
+    rememberHostedServer(rawUrl) {
+        const url = Game.normalizeServerUrl(rawUrl);
+        if (!/^wss?:\/\//i.test(url)) return;
+        $('hosted-server-url').value = url;
+        if (!this.hostedServers.includes(url)) this.hostedServers.push(url);
+        this.activeHostedServer = url;
+        localStorage.setItem('mm_hosted_servers', JSON.stringify(this.hostedServers));
+        localStorage.setItem('mm_hosted_server_url', url);
+        this.renderHostedServerPicker();
+    }
+
     async refreshServerList() {
         if (window.puter?.whoami && SaveSystem.cloudSyncEnabled) {
             SaveSystem.smartSyncAll(true, true);
