@@ -3094,7 +3094,11 @@ class GameEngine {
     // --- Persistent Stats (Wallet, Upgrades) ---
     saveLocalProgress() {
         if (!this.running) return;
-        if (Network.useHosted) return; // Hosted mode does not persist client state locally
+        if (Network.useHosted) {
+            // Hosted mode keeps progress on the server instead of localStorage.
+            Network.hostedNet?.queuePlayerSave();
+            return;
+        }
         const data = {
             money: this.localPlayer.money,
             drillTier: this.localPlayer.drillTier,
@@ -3109,6 +3113,53 @@ class GameEngine {
             waypoints: this.localPlayer.waypoints || []
         };
         localStorage.setItem('mm_stats_'+this.settings.room, JSON.stringify(data))
+    }
+
+    // Everything a hosted server needs to remember about this player.
+    getPlayerSnapshot() {
+        const p = this.localPlayer;
+        return {
+            money: Math.max(0, Math.floor(p.money || 0)),
+            drillTier: p.drillTier,
+            maxHull: p.maxHull,
+            maxFuel: p.maxFuel,
+            maxCargo: p.maxCargo,
+            heatResist: p.heatResist,
+            xrayRange: p.xrayRange,
+            multiMine: p.multiMine,
+            teleporters: p.teleporters || [],
+            blueprints: p.blueprints || [],
+            waypoints: p.waypoints || [],
+            achievements: p.achievements || {},
+            inventory: p.inventory || {},
+            stats: p.stats || {}
+        };
+    }
+
+    // Restore progress the hosted server has stored for this account.
+    applyServerPlayerData(d) {
+        if (!d || typeof d !== 'object') return;
+        const p = this.localPlayer;
+        if (typeof d.money === 'number') p.money = d.money;
+        if (d.drillTier) p.drillTier = d.drillTier;
+        if (d.maxHull) { p.maxHull = d.maxHull; p.hull = p.maxHull; }
+        if (d.maxFuel) { p.maxFuel = d.maxFuel; p.fuel = p.maxFuel; }
+        if (d.maxCargo) p.maxCargo = d.maxCargo;
+        if (d.heatResist) p.heatResist = d.heatResist;
+        if (d.xrayRange) p.xrayRange = d.xrayRange;
+        if (d.multiMine) p.multiMine = d.multiMine;
+        if (Array.isArray(d.teleporters)) p.teleporters = d.teleporters;
+        if (Array.isArray(d.blueprints)) p.blueprints = d.blueprints;
+        if (Array.isArray(d.waypoints)) p.waypoints = d.waypoints;
+        if (d.achievements && typeof d.achievements === 'object') p.achievements = d.achievements;
+        if (d.inventory && typeof d.inventory === 'object') {
+            p.inventory = { ...d.inventory };
+            p.cargo = Object.values(p.inventory).reduce((a, b) => a + (Number(b) || 0), 0);
+        }
+        if (d.stats && typeof d.stats === 'object') {
+            p.stats = { ...p.stats, ...d.stats, blocksMined: { ...(d.stats.blocksMined || {}) } };
+        }
+        if (typeof UI.updateHUD === 'function') UI.updateHUD();
     }
 
     loadLocalProgress() {
@@ -6785,6 +6836,27 @@ class HostedNetwork {
         this.connected = false;
         this.lastHeartbeat = 0;
         this.isSingleplayer = false;
+        // True once the server's stored progress has been applied. Until then we must
+        // not report money/progress, or a fresh client would overwrite the saved values.
+        this.dataSynced = false;
+        this._saveTimer = null;
+        this._lastSave = 0;
+    }
+
+    // Debounced save: transactions call this, the server gets at most ~1 update per second.
+    queuePlayerSave() {
+        if (!this.dataSynced || this._saveTimer) return;
+        const wait = Math.max(0, 1000 - (now() - this._lastSave));
+        this._saveTimer = setTimeout(() => {
+            this._saveTimer = null;
+            this.sendPlayerData();
+        }, wait);
+    }
+
+    sendPlayerData() {
+        if (!this.dataSynced) return;
+        this._lastSave = now();
+        this.send({ type: "save_player_data", data: Game.getPlayerSnapshot() });
     }
 
     connect(serverUrl, username, token, roomId, color, playerData) {
@@ -6849,6 +6921,7 @@ class HostedNetwork {
 
             this.ws.onclose = () => {
                 this.connected = false;
+                this.dataSynced = false;
                 $('disconnect-msg').style.display = 'block';
                 Game.logConnection("Connection closed.");
             };
@@ -6880,6 +6953,11 @@ class HostedNetwork {
                         Game.localPlayer.username = msg.username;
                         try { localStorage.setItem('mm_hosted_username', msg.username); } catch (e) {}
                     }
+                    // Restore stored progress BEFORE we start reporting our own values.
+                    if (msg.playerData) Game.applyServerPlayerData(msg.playerData);
+                    else if (typeof msg.money === 'number') Game.localPlayer.money = msg.money;
+                    this.dataSynced = true;
+                    this.queuePlayerSave();
                     Game.hostId = msg.adminId || msg.playerId;
                     Game.lastHostHeartbeat = now();
                     Game.isAdmin = msg.isAdmin || false;
@@ -6921,6 +6999,15 @@ class HostedNetwork {
                     UI.showToast("Join failed: " + msg.message, "error");
                     Game.logConnection("Join failed: " + msg.message);
                     try { localStorage.removeItem('mm_hosted_token'); } catch (e) {}
+                }
+                break;
+
+            case "money":
+                // Server-side balance change (e.g. set by an admin).
+                if (typeof msg.money === 'number') {
+                    Game.localPlayer.money = msg.money;
+                    if (typeof UI.updateHUD === 'function') UI.updateHUD();
+                    UI.showToast(`Your balance is now $${Math.floor(msg.money)}`, "normal");
                 }
                 break;
 
@@ -7195,9 +7282,13 @@ class HostedNetwork {
                 type: "heartbeat",
                 id: Game.localPlayer.id,
                 username: Game.settings.username,
-                joinedAt: Game.localPlayer.joinedAt
+                joinedAt: Game.localPlayer.joinedAt,
+                // Absolute balance keeps the server's copy fresh between full saves.
+                ...(this.dataSynced ? { money: Math.floor(Game.localPlayer.money || 0) } : {})
             });
             this.lastHeartbeat = n;
+            // Full progress snapshot as a safety net, even if no transaction triggered one.
+            if (n - this._lastSave > 15000) this.sendPlayerData();
         }
 
         // Timeout stale players
@@ -9933,6 +10024,11 @@ const Sound = new SoundManager();
 const Game = new GameEngine();
 const Input = new InputManager();
 const Network = new NetworkManager();
+
+// Last chance to save hosted progress when the tab is closed or backgrounded.
+window.addEventListener('pagehide', () => {
+    try { Network.hostedNet?.sendPlayerData(); } catch (e) {}
+});
 const UI = new UIManager();
 const Admin = new AdminSystem();
 const CraftingSystem_instance = CraftingSystem; // Expose for HTML onclick
