@@ -3534,7 +3534,8 @@ class GameEngine {
         this.logConnection(`Sound settings loaded`);
 
         // Load stats before connecting, unless we are in hosted mode
-        if (!Network.useHosted) {
+        // (Network.useHosted isn't set until Network.connect() runs below, so go by the chosen mode.)
+        if (this.settings.gamemode !== 'hosted') {
             this.loadLocalProgress();
             this.logConnection(`Local stats loaded`);
         } else {
