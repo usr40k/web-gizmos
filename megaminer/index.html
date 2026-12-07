@@ -267,6 +267,13 @@
                 padding: 5px;
             }
 
+            /* Landscape: hosted & serverless multiplayer panels share identical layout conditions */
+            body.mobile-mode #hosted-server-config,
+            body.mobile-mode .server-panel {
+                width: 100%;
+                box-sizing: border-box;
+            }
+
             body.mobile-mode .d-pad,
             body.mobile-mode .action-pad {
                 pointer-events: auto;
