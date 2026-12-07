@@ -44,8 +44,25 @@
             --success: #27ae60;
             --border-grey: rgba(255, 255, 255, 0.3);
 
+            /* --- SEMANTIC BUTTON COLOR TOKENS --- */
+            --primary: #2980b9;
+            --primary-hover: #3498db;
+            --success: #27ae60;
+            --success-hover: #2ecc71;
+            --danger: #c0392b;
+            --danger-hover: #e74c3c;
+            --warn: #f39c12;
+            --warn-hover: #f1c40f;
+            --purple: #8e44ad;
+            --purple-hover: #9b59b6;
+            --neutral: #555;
+            --neutral-hover: #666;
+
             /* --- LAYOUT VARS --- */
             --control-height: 180px;
+            --gap-sm: 8px;
+            --gap-md: 15px;
+            --gap-lg: 20px;
 
             /* --- FONT SCALING SYSTEM --- */
             --ui-scale: 1;
@@ -67,6 +84,7 @@
 
             /* --- ADVANCED STYLING --- */
             --bevel-size: calc(10px * var(--ui-scale));
+            --bevel-border-width: 2px;
             --border-width: 2px;
 
             /* The Shape */
@@ -114,6 +132,36 @@
             background: var(--element-bg);
             clip-path: var(--clip-path-style);
             z-index: -1;
+            pointer-events: none;
+        }
+
+        /* --- BEVEL BOX CONTAINER --- */
+        .bevel-box {
+            position: relative;
+            background: transparent !important;
+            border: none !important;
+            z-index: 1;
+            --border-color: var(--border-grey);
+            --element-bg: var(--panel-bg);
+        }
+
+        .bevel-box::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            z-index: -2;
+            background: var(--border-color);
+            clip-path: var(--clip-path-style);
+            pointer-events: none;
+        }
+
+        .bevel-box::after {
+            content: "";
+            position: absolute;
+            inset: var(--bevel-border-width);
+            z-index: -1;
+            background: var(--element-bg);
+            clip-path: var(--clip-path-style);
             pointer-events: none;
         }
 
@@ -930,13 +978,14 @@
             padding: 2px 0;
         }
 
+        /* --- UNIFIED BUTTON SYSTEM --- */
         .btn {
             position: relative;
             background: transparent !important;
             border: none !important;
             z-index: 1;
             --border-color: rgba(255, 255, 255, 0.2);
-            --element-bg: var(--accent);
+            --element-bg: var(--primary);
             font-family: "Geo", sans-serif;
             color: white;
             padding: 10px;
@@ -946,6 +995,8 @@
             margin-top: 5px;
             font-weight: bold;
             font-size: var(--fs-base);
+            text-align: center;
+            display: inline-block;
         }
 
         .btn::before {
@@ -967,13 +1018,19 @@
         }
 
         .btn:hover {
-            --element-bg: #3498db;
+            --element-bg: var(--primary-hover);
             --border-color: white;
+        }
+
+        .btn:active {
+            transform: scale(0.96);
         }
 
         .btn:disabled {
             --element-bg: #555;
+            --border-color: rgba(255, 255, 255, 0.15);
             cursor: not-allowed;
+            opacity: 0.6;
         }
 
         .btn-small {
@@ -984,12 +1041,39 @@
             min-width: 40px;
         }
 
-        .btn-danger {
-            --element-bg: var(--danger);
-            --border-color: rgba(255, 200, 200, 0.3);
-        }
+        /* --- BTN VARIANTS --- */
+        .btn-primary { --element-bg: var(--primary); --border-color: rgba(255, 255, 255, 0.2); }
+        .btn-primary:hover { --element-bg: var(--primary-hover); --border-color: white; }
+
+        .btn-success { --element-bg: var(--success); --border-color: rgba(255, 255, 255, 0.2); }
+        .btn-success:hover { --element-bg: var(--success-hover); --border-color: white; }
+
+        .btn-danger { --element-bg: var(--danger); --border-color: rgba(255, 200, 200, 0.3); }
+        .btn-danger:hover { --element-bg: var(--danger-hover); --border-color: white; }
+
+        .btn-warn { --element-bg: var(--warn); --border-color: rgba(255, 200, 100, 0.3); }
+        .btn-warn:hover { --element-bg: var(--warn-hover); --border-color: white; }
+
+        .btn-purple { --element-bg: var(--purple); --border-color: rgba(200, 150, 255, 0.3); }
+        .btn-purple:hover { --element-bg: var(--purple-hover); --border-color: white; }
+
+        .btn-neutral { --element-bg: var(--neutral); --border-color: rgba(255, 255, 255, 0.2); }
+        .btn-neutral:hover { --element-bg: var(--neutral-hover); --border-color: white; }
 
         .btn-bind {
+            background: #444;
+            border: 1px solid #666;
+            color: #fff;
+            text-align: left;
+            position: relative;
+            width: auto;
+        }
+
+        .btn-bind.binding {
+            background: #c0392b;
+            border-color: #e74c3c;
+            animation: pulse-red 1s infinite;
+        }
             background: #444;
             border: 1px solid #666;
             color: #fff;
@@ -1003,6 +1087,199 @@
             animation: pulse-red 1s infinite;
         }
 
+        /* --- MODAL HEADER & FOOTER --- */
+        .modal-header {
+            position: sticky;
+            top: -10px;
+            background: rgba(20, 25, 40, 1);
+            z-index: 50;
+            padding: 10px 12px;
+            margin-left: -10px;
+            margin-right: -10px;
+            margin-bottom: 10px;
+            border-bottom: 1px solid #444;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            clip-path: none;
+        }
+
+        .modal-header h2 {
+            margin: 0;
+            color: var(--highlight);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-size: var(--fs-lg);
+            font-weight: 600;
+        }
+
+        .modal-close {
+            background: transparent !important;
+            border: none !important;
+            color: #aaa;
+            font-size: var(--fs-xl);
+            font-weight: bold;
+            cursor: pointer;
+            padding: 0 6px;
+            line-height: 1;
+            transition: color 0.2s;
+        }
+
+        .modal-close:hover {
+            color: #fff;
+        }
+
+        .modal-footer {
+            position: sticky;
+            bottom: 0;
+            background: rgba(20, 25, 40, 0.95);
+            z-index: 50;
+            padding: 10px 12px;
+            margin-left: -10px;
+            margin-right: -10px;
+            margin-top: 20px;
+            border-top: 1px solid #444;
+            display: flex;
+            gap: var(--gap-sm);
+            justify-content: flex-end;
+            flex-wrap: wrap;
+        }
+
+        .modal-footer .btn {
+            width: auto;
+        }
+
+        /* --- FORM CONTROLS --- */
+        .input-field {
+            width: 100%;
+            padding: 8px;
+            font-family: "Geo", sans-serif;
+            font-size: var(--fs-base);
+            background: #222;
+            border: 1px solid #444;
+            color: white;
+            box-sizing: border-box;
+        }
+
+        .input-field:focus {
+            border-color: var(--primary);
+            outline: none;
+        }
+
+        .toggle-row {
+            display: flex;
+            align-items: center;
+            gap: var(--gap-sm);
+            margin: 8px 0;
+            cursor: pointer;
+            font-size: var(--fs-base);
+            color: #eee;
+        }
+
+        .toggle-row input[type="checkbox"] {
+            appearance: none;
+            width: 44px;
+            height: 22px;
+            border-radius: 11px;
+            background: #444;
+            border: 1px solid #666;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .toggle-row input[type="checkbox"]:checked {
+            background: var(--primary);
+            border-color: var(--primary-hover);
+        }
+
+        .toggle-row input[type="checkbox"]:checked::after {
+            transform: translateX(22px);
+        }
+
+        .toggle-row input[type="checkbox"]::after {
+            content: "";
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: white;
+            transition: transform 0.2s ease;
+        }
+
+        .toggle-row input[type="checkbox"]:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .slider-card {
+            display: flex;
+            align-items: center;
+            gap: var(--gap-sm);
+            margin: 12px 0;
+            font-size: var(--fs-sm);
+        }
+
+        .slider-card label {
+            min-width: 110px;
+            color: #aaa;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-size: var(--fs-xs);
+        }
+
+        .slider-card input[type="range"] {
+            flex: 1;
+            height: 6px;
+            -webkit-appearance: none;
+            background: #444;
+            border: none;
+            border-radius: 3px;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .slider-card input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            background: var(--primary);
+            border: 2px solid #fff;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .slider-card input[type="range"]::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            background: var(--primary);
+            border: 2px solid #fff;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        .slider-card output {
+            min-width: 32px;
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+            color: var(--highlight);
+            font-weight: bold;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: var(--gap-md);
+        }
+
+        @media (max-width: 600px) {
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+        }
 
         input[type="range"] {
             margin: auto;
@@ -1795,7 +2072,7 @@
                             <div style="display:flex; gap:5px; margin-bottom:6px;">
                                 <select id="hosted-server-list" onchange="UI.selectHostedServer(this.value)" style="flex:1; min-width:0; padding:6px; background:#222; border:1px solid #555; color:#fff; font-size:var(--fs-sm);"></select>
                                 <button class="btn btn-small" style="width:auto;" onclick="UI.saveHostedServer()" title="Save this hosted server">Save</button>
-                                <button class="btn btn-small" style="width:auto; background:#c0392b;" onclick="UI.removeHostedServer()" title="Remove selected hosted server">&times;</button>
+                                <button class="btn btn-small btn-danger" style="width:auto;" onclick="UI.removeHostedServer()" title="Remove selected hosted server">&times;</button>
                             </div>
                             <div id="hosted-account-area" style="display:flex; gap:5px; flex-wrap:wrap;">
                                 <input type="text" id="hosted-username" placeholder="Username" style="flex:1; min-width:80px; padding:6px; background:#222; border:1px solid #555; color:#fff; font-size:var(--fs-sm);">
@@ -1806,7 +2083,7 @@
                         </div>
                     </div>
                     <button class="btn" onclick="Game.init()" id="startBtn">LAUNCH MISSION</button>
-                    <button class="btn" style="margin-top:10px; background:#444;" onclick="UI.openSettings()">SETTINGS</button>
+                    <button class="btn btn-neutral" style="margin-top:10px;" onclick="UI.openSettings()">SETTINGS</button>
                 </div>
 
                 <div class="server-panel" id="serverless-panel">
@@ -1834,15 +2111,18 @@
 
         <!-- Dashboard Modal (Inventory/Stats) -->
         <div id="dashboard-modal" class="modal">
-            <h2>Pilot Dashboard</h2>
+            <div class="modal-header">
+                <h2>Pilot Dashboard</h2>
+                <button class="modal-close" onclick="$('dashboard-modal').classList.remove('active')">&times;</button>
+            </div>
             <div class="dash-cols">
                 <div>
                     <h4 style="color:#aaa; border-bottom:1px solid #444;">INVENTORY / BUILD</h4>
                     <p style="font-size: var(--fs-sm); color:#777;">Click item to Equip. Consumables have a [USE] button. Hover to Trash.</p>
-                    <button class="btn btn-small" style="background:#c0392b; width:100%; margin-bottom:10px;" onclick="Game.trashJunk()">TRASH ALL JUNK (Dirt/Stone)</button>
+                    <button class="btn btn-small btn-danger" style="width:100%; margin-bottom:10px;" onclick="Game.trashJunk()">TRASH ALL JUNK (Dirt/Stone)</button>
                     <div id="inv-grid" class="inv-grid no-scrollbar"></div>
                     <div id="station-btn-container" style="margin-top:20px; display:none;">
-                        <button class="btn" style="background:var(--success);" onclick="Shop.open()">OPEN STATION SHOP</button>
+                        <button class="btn btn-success" onclick="Shop.open()">OPEN STATION SHOP</button>
                     </div>
                 </div>
                 <div>
@@ -1855,29 +2135,39 @@
                 <div>
                     <h4 style="color:#aaa; border-bottom:1px solid #444;">WAYPOINTS <span style="color:#666; font-size:0.7em;">(M to add)</span></h4>
                     <p style="font-size: var(--fs-sm); color:#777;">Save POIs &amp; navigate back from the minimap.</p>
-                    <button class="btn btn-small" style="background:#2ecc71; width:100%; margin-bottom:10px;" onclick="Game.addWaypoint()">+ SET WAYPOINT HERE</button>
+                    <button class="btn btn-small btn-success" style="width:100%; margin-bottom:10px;" onclick="Game.addWaypoint()">+ SET WAYPOINT HERE</button>
                     <div id="waypoints-list" class="warp-list"></div>
                 </div>
             </div>
-            <button class="btn" style="background:#555; margin-top:20px;" onclick="$('dashboard-modal').classList.remove('active')">Close</button>
+            <div class="modal-footer">
+                <button class="btn btn-neutral" onclick="$('dashboard-modal').classList.remove('active')">Close</button>
+            </div>
         </div>
 
         <!-- Warp Modal -->
         <div id="warp-modal" class="modal">
-            <h2>Teleporter Network</h2>
+            <div class="modal-header">
+                <h2>Teleporter Network</h2>
+                <button class="modal-close" onclick="$('warp-modal').classList.remove('active')">&times;</button>
+            </div>
             <p style="font-size: var(--fs-sm); color:#ccc;">Select a destination. Discovered relays appear here automatically.</p>
             <div id="warp-list" class="warp-list"></div>
-            <button class="btn" style="background:#555; margin-top:20px;" onclick="$('warp-modal').classList.remove('active')">Cancel</button>
+            <div class="modal-footer">
+                <button class="btn btn-neutral" onclick="$('warp-modal').classList.remove('active')">Cancel</button>
+            </div>
         </div>
 
         <!-- Shop Modal -->
         <div id="shop-modal" class="modal">
-            <h2>Service Station</h2>
+            <div class="modal-header">
+                <h2>Service Station</h2>
+                <button class="modal-close" onclick="Shop.close()">&times;</button>
+            </div>
             <div style="text-align:center; margin-bottom:15px; font-size:var(--fs-xl);">
                 Wallet: <span id="shop-money" style="color:gold; font-weight:bold;">$0</span>
             </div>
-            <button class="btn" style="margin-bottom:10px; background:var(--success);" onclick="Shop.sellAll()">SELL ALL ORES</button>
-            <button class="btn" style="margin-bottom:10px; background:var(--success);" onclick="Shop.refuelRepair()">Refuel and Repair ($10)</button>
+            <button class="btn btn-success" style="margin-bottom:10px;" onclick="Shop.sellAll()">SELL ALL ORES</button>
+            <button class="btn btn-success" style="margin-bottom:10px;" onclick="Shop.refuelRepair()">Refuel and Repair ($10)</button>
 
             <h4 style="color:#aaa; border-bottom:1px solid #444;">SELL MINERALS</h4>
             <div id="sell-list" class="sell-list"></div>
@@ -1892,153 +2182,174 @@
                     <h4>Upgrade Drill</h4>
                     <p>Increases Mining Tier.</p>
                     <div class="cost" id="cost-drill"></div>
-                    <button class="btn" id="btn-drill" onclick="Shop.buy('drill')">Upgrade</button>
+                    <button class="btn btn-primary" id="btn-drill" onclick="Shop.buy('drill')">Upgrade</button>
                 </div>
                 <div class="shop-item">
                     <h4>Nanite Hull</h4>
                     <p>Increases Max HP.</p>
                     <div class="cost" id="cost-hull"></div>
-                    <button class="btn" id="btn-hull" onclick="Shop.buy('hull')">Upgrade</button>
+                    <button class="btn btn-primary" id="btn-hull" onclick="Shop.buy('hull')">Upgrade</button>
                 </div>
                 <div class="shop-item">
                     <h4>Fuel Compactor</h4>
                     <p>Increases Fuel Capacity.</p>
                     <div class="cost" id="cost-fuel"></div>
-                    <button class="btn" id="btn-fuel" onclick="Shop.buy('fuel')">Upgrade</button>
+                    <button class="btn btn-primary" id="btn-fuel" onclick="Shop.buy('fuel')">Upgrade</button>
                 </div>
                 <div class="shop-item">
                     <h4>Cargo Bay</h4>
                     <p>Increases Carrying Capacity.</p>
                     <div class="cost" id="cost-cargo"></div>
-                    <button class="btn" id="btn-cargo" onclick="Shop.buy('cargo')">Upgrade</button>
+                    <button class="btn btn-primary" id="btn-cargo" onclick="Shop.buy('cargo')">Upgrade</button>
                 </div>
                 <div class="shop-item">
                     <h4>Heat Shield</h4>
                     <p>Resist high temperatures.</p>
                     <div class="cost" id="cost-cool"></div>
-                    <button class="btn" id="btn-cool" onclick="Shop.buy('cool')">Upgrade</button>
+                    <button class="btn btn-primary" id="btn-cool" onclick="Shop.buy('cool')">Upgrade</button>
                 </div>
                 <div class="shop-item">
                     <h4>X-Ray Optics</h4>
                     <p>See minerals through walls.</p>
                     <div class="cost" id="cost-xray"></div>
-                    <button class="btn" id="btn-xray" onclick="Shop.buy('xray')">Upgrade</button>
+                    <button class="btn btn-primary" id="btn-xray" onclick="Shop.buy('xray')">Upgrade</button>
                 </div>
                 <div class="shop-item">
                     <h4>Multi-miner</h4>
                     <p>Mine blocks around you</p>
                     <div class="cost" id="cost-AOE"></div>
-                    <button class="btn" id="btn-AOE" onclick="Shop.buy('AOE')">Upgrade</button>
+                    <button class="btn btn-primary" id="btn-AOE" onclick="Shop.buy('AOE')">Upgrade</button>
                 </div>
                 <div class="shop-item">
                     <h4>Vehicle Paint</h4>
                     <p>Change your look.</p>
                     <input type="color" id="shop-color-picker" style="width:100%; height:30px; margin-bottom:5px;">
                     <div class="cost" id="cost-paint"></div>
-                    <button class="btn" id="btn-paint" onclick="Shop.buy('paint')">Repaint</button>
+                    <button class="btn btn-primary" id="btn-paint" onclick="Shop.buy('paint')">Repaint</button>
                 </div>
                 <!-- New Items -->
                 <div class="shop-item">
                     <h4>Repair Kit</h4>
                     <p>Restore 50 HP (Use in Inv).</p>
                     <div class="cost" id="cost-repair_kit"></div>
-                    <button class="btn" id="btn-repair_kit" onclick="Shop.buy('repair_kit')">Buy</button>
+                    <button class="btn btn-primary" id="btn-repair_kit" onclick="Shop.buy('repair_kit')">Buy</button>
                 </div>
                 <div class="shop-item">
                     <h4>Fuel Voucher</h4>
                     <p>Restore 50 Fuel (Use in Inv).</p>
                     <div class="cost" id="cost-fuel_voucher"></div>
-                    <button class="btn" id="btn-fuel_voucher" onclick="Shop.buy('fuel_voucher')">Buy</button>
+                    <button class="btn btn-primary" id="btn-fuel_voucher" onclick="Shop.buy('fuel_voucher')">Buy</button>
                 </div>
                 <div class="shop-item">
                     <h4>TNT</h4>
                     <p>Explosive charge. Range: 3.</p>
                     <div class="cost" id="cost-tnt"></div>
-                    <button class="btn" id="btn-tnt" onclick="Shop.buy('tnt')">Buy</button>
+                    <button class="btn btn-primary" id="btn-tnt" onclick="Shop.buy('tnt')">Buy</button>
                 </div>
                 <div class="shop-item">
                     <h4>Nuke</h4>
                     <p>Massive destruction. Range: 10.</p>
                     <div class="cost" id="cost-nuke" style="color:#c0392b;"></div>
-                    <button class="btn" id="btn-nuke" onclick="Shop.buy('nuke')">Buy</button>
+                    <button class="btn btn-danger" id="btn-nuke" onclick="Shop.buy('nuke')">Buy</button>
                 </div>
                 <div class="shop-item">
                     <h4>Teleporter</h4>
                     <p>Fast travel to surface.</p>
                     <div class="cost" id="cost-teleporter"></div>
-                    <button class="btn" id="btn-teleporter" onclick="Shop.buy('teleporter')">Buy</button>
+                    <button class="btn btn-primary" id="btn-teleporter" onclick="Shop.buy('teleporter')">Buy</button>
                 </div>
             </div>
-            <button class="btn" style="background:#555; margin-top:20px; position:sticky; bottom: 10px;" onclick="Shop.close()">Exit Station</button>
+            <div class="modal-footer">
+                <button class="btn btn-neutral" onclick="Shop.close()">Exit Station</button>
+            </div>
         </div>
 
         <!-- Settings Modal -->
         <div id="settings-modal" class="modal">
-            <h2>Settings</h2>
+            <div class="modal-header">
+                <h2>Settings</h2>
+                <button class="modal-close" onclick="UI.closeSettings()">&times;</button>
+            </div>
 
             <div class="form-group">
                 <label>Audio Mixer</label>
-                <div style="font-size: var(--fs-sm);">
-                    <center><span>Master</span>&nbsp;&nbsp;<span id="vol-disp-master">--%</span></center> <input type="range" id="vol-master" min="0" max="1" step="0.01" oninput="Sound.setVolume('master', this.value)">
-                    <hr><br>
-                    <center><span>Music</span>&nbsp;&nbsp;<span id="vol-disp-music">--%</span></center> <input type="range" id="vol-music" min="0" max="1" step="0.01" oninput="Sound.setVolume('music', this.value)">
-                    <hr><br>
-                    <center><span>SFX</span>&nbsp;&nbsp;<span id="vol-disp-sfx">--%</span></center> <input type="range" id="vol-sfx" min="0" max="1" step="0.01" oninput="Sound.setVolume('sfx', this.value)">
-                    <hr><br>
-                    <center><span>Engine</span>&nbsp;&nbsp;<span id="vol-disp-engine">--%</span></center> <input type="range" id="vol-engine" min="0" max="1" step="0.01" oninput="Sound.setVolume('engine', this.value)">
-                    <button class="btn" style="flex:1;" onclick="UI.openTextureImporter()">IMPORT TEXTURES</button>
+                <div class="form-grid">
+                    <div class="slider-card">
+                        <label>Master</label>
+                        <input type="range" id="vol-master" min="0" max="1" step="0.01" oninput="Sound.setVolume('master', this.value); document.getElementById('vol-disp-master').textContent = Math.round(this.value * 100) + '%';">
+                        <output id="vol-disp-master">--%</output>
+                    </div>
+                    <div class="slider-card">
+                        <label>Music</label>
+                        <input type="range" id="vol-music" min="0" max="1" step="0.01" oninput="Sound.setVolume('music', this.value); document.getElementById('vol-disp-music').textContent = Math.round(this.value * 100) + '%';">
+                        <output id="vol-disp-music">--%</output>
+                    </div>
+                    <div class="slider-card">
+                        <label>SFX</label>
+                        <input type="range" id="vol-sfx" min="0" max="1" step="0.01" oninput="Sound.setVolume('sfx', this.value); document.getElementById('vol-disp-sfx').textContent = Math.round(this.value * 100) + '%';">
+                        <output id="vol-disp-sfx">--%</output>
+                    </div>
+                    <div class="slider-card">
+                        <label>Engine</label>
+                        <input type="range" id="vol-engine" min="0" max="1" step="0.01" oninput="Sound.setVolume('engine', this.value); document.getElementById('vol-disp-engine').textContent = Math.round(this.value * 100) + '%';">
+                        <output id="vol-disp-engine">--%</output>
+                    </div>
                 </div>
+                <button class="btn btn-primary" style="width:auto; margin-top:10px;" onclick="UI.openTextureImporter()">IMPORT TEXTURES</button>
             </div>
             <hr><br>
             <div class="form-group">
                 <label>Graphics Settings</label>
-                <div style="font-size: var(--fs-sm);">
-                    <center><span>Graphics Quality</span>&nbsp;&nbsp;<span id="gfx-disp"></span></center> <input type="range" id="graphicsQuality" min="1" max="4" step="1"  oninput="Game.setGraphicsQuality(this.value);document.getElementById('gfx-disp').innerHTML=this.value">
+                <div class="slider-card">
+                    <label>Graphics Quality</label>
+                    <input type="range" id="graphicsQuality" min="1" max="4" step="1" oninput="Game.setGraphicsQuality(this.value); document.getElementById('gfx-disp').textContent = this.value;">
+                    <output id="gfx-disp"></output>
                 </div>
             </div>
 
             <div class="form-group">
                 <label>Options</label>
-                <div style="gap:15px;">
-                    <label style="text-transform:none; color:#eee;">
-                        <input type="checkbox" id="autosave-toggle" onchange="SaveSystem.toggleAutosave(this.checked)">&nbsp;&nbsp;Autosave
-                    </label>
-                    <label style="text-transform:none; color:#eee;">
-                        <input type="checkbox" id="coords-toggle" onchange="Game.toggleCoords(this.checked)">&nbsp;&nbsp;Show Coordinates
-                    </label>
-                     <label style="text-transform:none; color:#eee;">
-                        <input type="checkbox" id="mobile-setting-toggle" onchange="Game.toggleMobile(this.checked, $('mobile-reversed').checked)">&nbsp;&nbsp;Mobile Controls
-                    </label>
-                     <label style="text-transform:none; color:#eee;">
-                        <input type="checkbox" id="mobile-reversed" onchange="Game.toggleMobile($('mobile-setting-toggle').checked, this.checked)">&nbsp;&nbsp;Reverse Mobile Controls
-                    </label>
-                    <label style="text-transform:none; color:#eee;">
-                        <input type="checkbox" id="update-check-toggle" onchange="UI.toggleUpdateCheck(this.checked)">&nbsp;&nbsp;Autocheck Updates (60s)
-                    </label>
-                    <label style="text-transform:none; color:#eee;">
-                        <input type="checkbox" id="cloudSync-auto">&nbsp;&nbsp;Automatically Sync to Cloud
-                    </label>
-
-                    <label style="text-transform:none; color:#eee;">
-                        <select id="gaugeStylePicker" onchange="Game.setGaugeStyle(this.value)" style="max-width: 25%;">
-                            <option selected>classic</option>
-                            <option>modern</option>
-                            <option>pill</option>
-                            <option>analog</option>
-                            <option>horizonal-bars</option>
-                            <option>industrial-step</option>
-                            <option>neon</option>
-                            <option>thermo</option>
-                            <option>split-arc</option>
-                        </select>
-                        &nbsp;&nbsp;Gauge Style
-                    </label>
-                    <!--<label style="text-transform:none; color:#eee;">
-                        <select>
-
-                        </select>&nbsp;&nbsp;Gauge Style
-                    </label>-->
-
+                <div class="form-grid">
+                    <div class="toggle-row">
+                        <input type="checkbox" id="autosave-toggle" onchange="SaveSystem.toggleAutosave(this.checked)">
+                        <span>Autosave</span>
+                    </div>
+                    <div class="toggle-row">
+                        <input type="checkbox" id="coords-toggle" onchange="Game.toggleCoords(this.checked)">
+                        <span>Show Coordinates</span>
+                    </div>
+                    <div class="toggle-row">
+                        <input type="checkbox" id="mobile-setting-toggle" onchange="Game.toggleMobile(this.checked, $('mobile-reversed').checked)">
+                        <span>Mobile Controls</span>
+                    </div>
+                    <div class="toggle-row">
+                        <input type="checkbox" id="mobile-reversed" onchange="Game.toggleMobile($('mobile-setting-toggle').checked, this.checked)">
+                        <span>Reverse Mobile Controls</span>
+                    </div>
+                    <div class="toggle-row">
+                        <input type="checkbox" id="update-check-toggle" onchange="UI.toggleUpdateCheck(this.checked)">
+                        <span>Autocheck Updates (60s)</span>
+                    </div>
+                    <div class="toggle-row">
+                        <input type="checkbox" id="cloudSync-auto">
+                        <span>Automatically Sync to Cloud</span>
+                    </div>
+                    <div style="grid-column: 1 / -1;">
+                        <label style="text-transform:none; color:#eee; display:flex; align-items:center; gap:8px;">
+                            <select id="gaugeStylePicker" onchange="Game.setGaugeStyle(this.value)" style="flex:1;">
+                                <option selected>classic</option>
+                                <option>modern</option>
+                                <option>pill</option>
+                                <option>analog</option>
+                                <option>horizonal-bars</option>
+                                <option>industrial-step</option>
+                                <option>neon</option>
+                                <option>thermo</option>
+                                <option>split-arc</option>
+                            </select>
+                            <span style="flex-shrink:0;">Gauge Style</span>
+                        </label>
+                    </div>
                 </div>
             </div>
 
@@ -2054,16 +2365,16 @@
 
             <div class="form-group">
                 <label>Active Broker (Set in Start Screen)</label>
-                <input type="text" id="setting-broker" placeholder="wss://...t" disabled style="opacity:0.7">
+                <input type="text" class="input-field" id="setting-broker" placeholder="wss://...t" disabled>
                 <small style="color:#777;">Reload to change connection.</small>
             </div>
 
             <div class="form-group">
                 <label>Save Management</label>
                 <div style="display:flex; gap:5px; margin-bottom:5px;">
-                    <button id="save-new-btn" class="btn" style="flex:1; background:var(--success);" onclick="SaveSystem.createNewSave()">+ NEW SAVE</button>
-                    <button id="save-current-btn" class="btn" style="flex:1;" onclick="SaveSystem.saveCurrent()">SAVE CURRENT</button>
-                    <button id="save-import-btn" class="btn" style="flex: 1; background:#444;" onclick="$('import-file').click()">IMPORT SAVE</button>
+                    <button id="save-new-btn" class="btn btn-success" style="flex:1;" onclick="SaveSystem.createNewSave()">+ NEW SAVE</button>
+                    <button id="save-current-btn" class="btn btn-primary" style="flex:1;" onclick="SaveSystem.saveCurrent()">SAVE CURRENT</button>
+                    <button id="save-import-btn" class="btn btn-neutral" style="flex: 1;" onclick="$('import-file').click()">IMPORT SAVE</button>
                     <input type="file" id="import-file" style="margin-top:5px; display:none;" onchange="SaveSystem.importSave(this)">
                 </div>
                 <div id="save-list-wrapper" class="save-list-wrapper">
@@ -2075,10 +2386,10 @@
             <div class="form-group">
                 <label>Cloud Sync</label>
                 <div style="display:flex; gap:5px; margin-bottom:5px; flex-wrap: wrap;">
-                    <button id="save-sync-btn" class="btn" style="flex:1; background:#2980b9;" onclick="SaveSystem.smartSyncAll(false, true)">
+                    <button id="save-sync-btn" class="btn btn-primary" style="flex:1;" onclick="SaveSystem.smartSyncAll(false, true)">
                         Sync All
                     </button>
-                    <button id="save-link-btn" class="btn" style="flex:1; background:#444;" onclick="SaveSystem.loadLinkCode()">
+                    <button id="save-link-btn" class="btn btn-neutral" style="flex:1;" onclick="SaveSystem.loadLinkCode()">
                         Link Device
                     </button>
                 </div>
@@ -2106,7 +2417,9 @@
             </div>
 
             <div id="credits"></div>
-            <button class="btn" onclick="UI.closeSettings()" style="margin-top: 20px; position:sticky; bottom: 10px;">Close</button>
+            <div class="modal-footer">
+                <button class="btn btn-neutral" onclick="UI.closeSettings()">Close</button>
+            </div>
         </div>
     </div>
 
@@ -9717,9 +10030,9 @@ class SaveSystem {
                     <span style="font-size: var(--fs-tiny); color:#999">${dateStr}</span>
                 </div>
                 <div class="save-slot-actions">
-                    <button class="btn" style="background:#555;" onclick="SaveSystem.loadGame(${meta.id})">Load</button>
+                    <button class="btn btn-neutral" onclick="SaveSystem.loadGame(${meta.id})">Load</button>
                     <button class="btn btn-danger" onclick="SaveSystem.deleteGame(${meta.id})">X</button>
-                    <button class="btn" style="background:#444;" onclick="SaveSystem.exportGame(${meta.id})">Export</button>
+                    <button class="btn btn-neutral" onclick="SaveSystem.exportGame(${meta.id})">Export</button>
                 </div>
             `;
             container.appendChild(div);
