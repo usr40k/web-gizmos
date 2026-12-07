@@ -9187,7 +9187,6 @@ class UIManager {
         const input = $('hosted-custom-server-input');
         const url = Game.normalizeServerUrl(input.value);
         if (!/^wss?:\/\//i.test(url)) {
-        if (!/^wss?:\\/\\//i.test(url)) {
             this.showToast('Enter a valid hosted server address.', 'error');
             return;
         }
