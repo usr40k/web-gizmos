@@ -544,6 +544,144 @@
             }
         }
 
+        /* --- UI ANIMATIONS --- */
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideIn {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-4px); }
+            20%, 40%, 60%, 80% { transform: translateX(4px); }
+        }
+
+        .modal {
+            animation: fadeIn 0.2s ease;
+        }
+
+        .modal-header {
+            animation: slideIn 0.3s ease;
+        }
+
+        .modal-footer {
+            animation: slideIn 0.4s ease;
+        }
+
+        .btn:active {
+            animation: none; /* prevent conflict with btn:active transform */
+        }
+
+        .btn.btn-warn:active {
+            animation: shake 0.4s ease;
+        }
+
+        .status-dot {
+            animation: pulse 2s infinite;
+        }
+
+        .status-dot.green {
+            animation: none;
+            background: #2ecc71;
+            box-shadow: 0 0 8px #2ecc71;
+        }
+
+        .status-dot.red {
+            animation: none;
+            background: #e74c3c;
+            box-shadow: 0 0 8px #e74c3c;
+        }
+
+        .server-list-item {
+            transition: all 0.2s ease;
+        }
+
+        .server-list-item:hover {
+            transform: translateX(4px);
+            --element-bg: rgba(255, 255, 255, 0.08);
+        }
+
+        .server-list-item.active {
+            transform: translateX(8px);
+            --border-color: var(--highlight);
+            box-shadow: inset 0 0 5px rgba(243, 156, 18, 0.2);
+        }
+
+        .hosted-server-list {
+            max-height: 200px;
+            overflow-y: auto;
+            margin-bottom: 10px;
+            border: 1px solid #444;
+            background: #111;
+            clip-path: var(--clip-path-style);
+        }
+
+        .hosted-server-item {
+            padding: 8px 10px;
+            margin-bottom: 5px;
+            position: relative;
+            background: transparent !important;
+            border: none !important;
+            z-index: 1;
+            --border-color: #444;
+            --element-bg: rgba(0, 0, 0, 0.3);
+            font-size: var(--fs-sm);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: all 0.2s ease;
+        }
+
+        .hosted-server-item::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            z-index: -2;
+            background: var(--border-color);
+            clip-path: var(--clip-path-style);
+        }
+
+        .hosted-server-item::after {
+            content: "";
+            position: absolute;
+            inset: 1px;
+            z-index: -1;
+            background: var(--element-bg);
+            clip-path: var(--clip-path-style);
+        }
+
+        .hosted-server-item:hover {
+            --element-bg: rgba(255, 255, 255, 0.08);
+            transform: translateX(4px);
+        }
+
+        .hosted-server-item.active {
+            --border-color: var(--highlight);
+            box-shadow: inset 0 0 5px rgba(243, 156, 18, 0.2);
+            transform: translateX(8px);
+        }
+
+        .hosted-server-item .server-actions {
+            display: flex;
+            gap: 4px;
+            opacity: 0.8;
+        }
+
+        .hosted-server-item .server-actions .btn {
+            width: auto;
+        }
+
         /* Connection Lost Overlay */
         #disconnect-msg {
             position: absolute;
@@ -1164,6 +1302,11 @@
         .input-field:focus {
             border-color: var(--primary);
             outline: none;
+        }
+
+        .input-field-wrapper {
+            display: flex;
+            flex-direction: column;
         }
 
         .toggle-row {
@@ -2066,20 +2209,45 @@
                             <button class="btn btn-mode" data-mode="serverless" onclick="Game.setGamemode('serverless')" style="flex:1; padding:6px 4px; font-size:var(--fs-xs); background:#2980b9;">🌐 Serverless</button>
                             <button class="btn btn-mode" data-mode="hosted" onclick="Game.setGamemode('hosted')" style="flex:1; padding:6px 4px; font-size:var(--fs-xs); background:#8e44ad;">🖥️ Hosted</button>
                         </div>
-                        <div id="hosted-server-config" style="display:none; margin-top:8px; padding:8px; background:rgba(142,68,173,0.1); border:1px solid #8e44ad; border-radius:4px;">
-                            <label style="font-size:var(--fs-xs); color:#aaa; display:block; margin-bottom:4px;">Server Address</label>
-                            <input type="text" id="hosted-server-url" value="ws://localhost:4242" placeholder="ws://host:port" style="width:100%; padding:6px; background:#222; border:1px solid #555; color:#fff; font-size:var(--fs-sm); margin-bottom:6px;">
-                            <div style="display:flex; gap:5px; margin-bottom:6px;">
-                                <select id="hosted-server-list" onchange="UI.selectHostedServer(this.value)" style="flex:1; min-width:0; padding:6px; background:#222; border:1px solid #555; color:#fff; font-size:var(--fs-sm);"></select>
-                                <button class="btn btn-small" style="width:auto;" onclick="UI.saveHostedServer()" title="Save this hosted server">Save</button>
-                                <button class="btn btn-small btn-danger" style="width:auto;" onclick="UI.removeHostedServer()" title="Remove selected hosted server">&times;</button>
+                        <div id="hosted-server-config" style="display:none; margin-top:8px;">
+                            <div class="bevel-box" style="padding:10px; margin-bottom:8px;">
+                                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                                    <label style="margin:0; font-size: var(--fs-sm); color:#aaa;">HOSTED SERVERS</label>
+                                    <button class="btn btn-small" style="width:auto; padding:2px 5px;" onclick="UI.refreshHostedServerList()">&#8635;</button>
+                                </div>
+                                <div id="hosted-server-list-sidebar" style="flex:1; overflow-y:auto; max-height:200px; margin-bottom:10px;">
+                                    <!-- Injected via JS -->
+                                </div>
+                                <div class="form-group" style="margin-bottom:0;">
+                                    <label>Add Custom Hosted Server</label>
+                                    <div style="display:flex; gap:5px;">
+                                        <input type="text" id="hosted-custom-server-input" placeholder="wss://..." style="font-size: var(--fs-sm);" class="input-field">
+                                        <button class="btn btn-small" style="width:auto;" onclick="UI.addCustomHostedServer()">+</button>
+                                    </div>
+                                </div>
                             </div>
-                            <div id="hosted-account-area" style="display:flex; gap:5px; flex-wrap:wrap;">
-                                <input type="text" id="hosted-username" placeholder="Username" style="flex:1; min-width:80px; padding:6px; background:#222; border:1px solid #555; color:#fff; font-size:var(--fs-sm);">
-                                <input type="password" id="hosted-password" placeholder="Password" style="flex:1; min-width:80px; padding:6px; background:#222; border:1px solid #555; color:#fff; font-size:var(--fs-sm);">
+
+                            <div class="bevel-box" style="padding:10px; margin-bottom:8px;">
+                                <label style="font-size:var(--fs-xs); color:#aaa; display:block; margin-bottom:8px;">ACCOUNT LOGIN</label>
+                                <div class="form-grid">
+                                    <div>
+                                        <input type="text" id="hosted-username" placeholder="Username" class="input-field">
+                                    </div>
+                                    <div>
+                                        <input type="password" id="hosted-password" placeholder="Password" class="input-field">
+                                    </div>
+                                </div>
+                                <div style="display:flex; gap:5px; margin-top:8px;">
+                                    <button class="btn btn-small btn-success" style="width:auto;" onclick="UI.hostedLogin()">LOGIN</button>
+                                    <button class="btn btn-small btn-neutral" style="width:auto;" onclick="UI.hostedRegister()">REGISTER</button>
+                                </div>
+                                <div id="hosted-account-status" style="font-size:var(--fs-tiny); color:#aaa; margin-top:4px;"></div>
+                                <div style="font-size:var(--fs-tiny); color:#777; margin-top:4px; line-height:1.3;">Credentials are saved per-server. LAUNCH MISSION will auto-login or register your account.</div>
                             </div>
-                            <div id="hosted-account-status" style="font-size:var(--fs-tiny); color:#aaa; margin-top:4px;"></div>
-                            <div style="font-size:var(--fs-tiny); color:#777; margin-top:4px; line-height:1.3;">LAUNCH MISSION will auto-login or register your account.</div>
+
+                            <div style="margin-top:10px; font-size: var(--fs-tiny); color:#e74c3c; line-height:1.4; background:rgba(231, 76, 60, 0.1); padding:5px; border:1px solid #e74c3c;">
+                                <strong>WARNING:</strong> You must select the SAME server as your friends to see them. Check status before joining.
+                            </div>
                         </div>
                     </div>
                     <button class="btn" onclick="Game.init()" id="startBtn">LAUNCH MISSION</button>
@@ -8833,13 +9001,40 @@ class UIManager {
         try {
             const storedServers = JSON.parse(localStorage.getItem('mm_hosted_servers') || '[]');
             this.hostedServers = Array.isArray(storedServers)
-                ? [...new Set(storedServers.filter(url => typeof url === 'string' && /^wss?:\/\//i.test(url)).map(url => Game.normalizeServerUrl(url)))]
+                ? storedServers.filter(s => {
+                      if (typeof s === 'string') {
+                          return /^wss?:\/\//i.test(s);
+                      }
+                      return s && s.url && /^wss?:\/\//i.test(s.url);
+                  }).map(s => {
+                      if (typeof s === 'string') {
+                          return { url: Game.normalizeServerUrl(s), username: '', password: '' };
+                      }
+                      return {
+                          url: Game.normalizeServerUrl(s.url),
+                          username: s.username || '',
+                          password: s.password || ''
+                      };
+                  })
                 : [];
+            // Deduplicate by URL
+            const seen = new Set();
+            this.hostedServers = this.hostedServers.filter(s => {
+                if (seen.has(s.url)) return false;
+                seen.add(s.url);
+                return true;
+            });
             const storedSelection = Game.normalizeServerUrl(localStorage.getItem('mm_hosted_server_url') || '');
-            this.activeHostedServer = this.hostedServers.includes(storedSelection)
-                ? storedSelection
-                : (this.hostedServers[0] || '');
-            if (this.activeHostedServer) $('hosted-server-url').value = this.activeHostedServer;
+            const active = this.hostedServers.find(s => s.url === storedSelection);
+            this.activeHostedServer = active ? active.url : (this.hostedServers[0] ? this.hostedServers[0].url : '');
+            if (this.activeHostedServer) {
+                $('hosted-server-url').value = this.activeHostedServer;
+                const activeServer = this.hostedServers.find(s => s.url === this.activeHostedServer);
+                if (activeServer) {
+                    $('hosted-username').value = activeServer.username;
+                    $('hosted-password').value = activeServer.password;
+                }
+            }
             this.renderHostedServerPicker();
         } catch (e) {
             this.hostedServers = [];
@@ -8848,37 +9043,85 @@ class UIManager {
     }
 
     renderHostedServerPicker() {
-        const picker = $('hosted-server-list');
-        if (!picker) return;
-        picker.replaceChildren();
-        const placeholder = document.createElement('option');
-        placeholder.value = '';
-        placeholder.textContent = this.hostedServers.length ? 'Choose a saved server' : 'No saved servers';
-        picker.appendChild(placeholder);
-        this.hostedServers.forEach(url => {
-            const option = document.createElement('option');
-            option.value = url;
-            option.textContent = url;
-            picker.appendChild(option);
+        const sidebar = $('hosted-server-list-sidebar');
+        if (!sidebar) return;
+        sidebar.innerHTML = '';
+
+        const safeId = (url) => btoa(url).replace(/=/g, '');
+
+        this.hostedServers.forEach((server) => {
+            const isActive = server.url === this.activeHostedServer;
+            const id = safeId(server.url);
+            const item = document.createElement('div');
+            item.className = `hosted-server-item ${isActive ? 'active' : ''}`;
+            item.id = `item-${id}`;
+
+            item.innerHTML = `
+                <div style="display:flex; align-items:center; overflow:hidden; flex:1;">
+                    <div class="server-status-icon" id="status-${id}">
+                        <div class="spin-loader"></div>
+                    </div>
+                    <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-right:8px;" title="${server.url}">${server.url}</span>
+                    ${server.username ? `<span style="font-size:var(--fs-tiny); color:#aaa; margin-right:4px;">@${server.username}</span>` : ''}
+                </div>
+                <div class="server-actions">
+                    <button class="btn btn-small btn-primary" style="width:auto;" onclick="event.stopPropagation(); UI.selectHostedServer('${server.url.replace(/'/g, "\\'")}')">Load</button>
+                    <button class="btn btn-small btn-danger" style="width:auto;" onclick="event.stopPropagation(); UI.removeHostedServer('${server.url.replace(/'/g, "\\'")}')">&times;</button>
+                </div>
+            `;
+
+            item.onclick = () => this.selectHostedServer(server.url);
+            sidebar.appendChild(item);
+
+            this.checkServerStatus(server.url);
         });
-        picker.value = this.hostedServers.includes(this.activeHostedServer) ? this.activeHostedServer : '';
+
+        // Also update the old dropdown picker if it still exists
+        const picker = $('hosted-server-list');
+        if (picker) {
+            picker.replaceChildren();
+            const placeholder = document.createElement('option');
+            placeholder.value = '';
+            placeholder.textContent = this.hostedServers.length ? 'Choose a saved server' : 'No saved servers';
+            picker.appendChild(placeholder);
+            this.hostedServers.forEach(server => {
+                const option = document.createElement('option');
+                option.value = server.url;
+                option.textContent = server.url;
+                picker.appendChild(option);
+            });
+            picker.value = this.hostedServers.some(s => s.url === this.activeHostedServer) ? this.activeHostedServer : '';
+        }
     }
 
     selectHostedServer(url) {
-        if (!url || !this.hostedServers.includes(url)) return;
+        if (!url) return;
+        const server = this.hostedServers.find(s => s.url === url);
+        if (!server) return;
         this.activeHostedServer = url;
         $('hosted-server-url').value = url;
+        $('hosted-username').value = server.username;
+        $('hosted-password').value = server.password;
         localStorage.setItem('mm_hosted_server_url', url);
+        this.renderHostedServerPicker();
     }
 
     saveHostedServer() {
         const url = Game.normalizeServerUrl($('hosted-server-url').value);
+        const username = $('hosted-username').value.trim();
+        const password = $('hosted-password').value;
         if (!/^wss?:\/\//i.test(url)) {
             this.showToast('Enter a valid hosted server address.', 'error');
             return;
         }
         $('hosted-server-url').value = url;
-        if (!this.hostedServers.includes(url)) this.hostedServers.push(url);
+        const existing = this.hostedServers.find(s => s.url === url);
+        if (existing) {
+            existing.username = username;
+            existing.password = password;
+        } else {
+            this.hostedServers.push({ url, username, password });
+        }
         this.activeHostedServer = url;
         localStorage.setItem('mm_hosted_servers', JSON.stringify(this.hostedServers));
         localStorage.setItem('mm_hosted_server_url', url);
@@ -8886,19 +9129,29 @@ class UIManager {
         this.showToast('Hosted server saved.', 'success');
     }
 
-    async removeHostedServer() {
-        const url = $('hosted-server-list').value;
+    async removeHostedServer(url) {
+        if (!url) {
+            url = this.hostedServers.find(s => s.url === this.activeHostedServer)?.url;
+        }
         if (!url) return;
         const confirm = await CustomModal.show('confirm', 'Remove Server', `Remove hosted server: ${url}?`);
         if (!confirm) return;
-        this.hostedServers = this.hostedServers.filter(server => server !== url);
-        this.activeHostedServer = this.hostedServers[0] || '';
+        this.hostedServers = this.hostedServers.filter(server => server.url !== url);
+        const remaining = this.hostedServers[0];
+        this.activeHostedServer = remaining ? remaining.url : '';
         localStorage.setItem('mm_hosted_servers', JSON.stringify(this.hostedServers));
         if (this.activeHostedServer) {
             $('hosted-server-url').value = this.activeHostedServer;
+            const activeServer = this.hostedServers.find(s => s.url === this.activeHostedServer);
+            if (activeServer) {
+                $('hosted-username').value = activeServer.username;
+                $('hosted-password').value = activeServer.password;
+            }
             localStorage.setItem('mm_hosted_server_url', this.activeHostedServer);
         } else {
             $('hosted-server-url').value = 'ws://localhost:4242';
+            $('hosted-username').value = '';
+            $('hosted-password').value = '';
             localStorage.removeItem('mm_hosted_server_url');
         }
         this.renderHostedServerPicker();
@@ -8909,11 +9162,92 @@ class UIManager {
         const url = Game.normalizeServerUrl(rawUrl);
         if (!/^wss?:\/\//i.test(url)) return;
         $('hosted-server-url').value = url;
-        if (!this.hostedServers.includes(url)) this.hostedServers.push(url);
+        const username = $('hosted-username').value.trim();
+        const password = $('hosted-password').value;
+        const existing = this.hostedServers.find(s => s.url === url);
+        if (existing) {
+            existing.username = username;
+            existing.password = password;
+        } else {
+            this.hostedServers.push({ url, username, password });
+        }
         this.activeHostedServer = url;
         localStorage.setItem('mm_hosted_servers', JSON.stringify(this.hostedServers));
         localStorage.setItem('mm_hosted_server_url', url);
         this.renderHostedServerPicker();
+    }
+
+    async refreshHostedServerList() {
+        this.renderHostedServerPicker();
+        this.hostedServers.forEach(server => this.checkServerStatus(server.url));
+        this.showToast('Hosted server list refreshed.', 'normal');
+    }
+
+    addCustomHostedServer() {
+        const input = $('hosted-custom-server-input');
+        const url = Game.normalizeServerUrl(input.value);
+        if (!/^wss?:\\/\\//i.test(url)) {
+            this.showToast('Enter a valid hosted server address.', 'error');
+            return;
+        }
+        const username = $('hosted-username').value.trim();
+        const password = $('hosted-password').value;
+        if (this.hostedServers.some(s => s.url === url)) {
+            this.showToast('Server already saved.', 'error');
+            return;
+        }
+        this.hostedServers.push({ url, username, password });
+        this.activeHostedServer = url;
+        localStorage.setItem('mm_hosted_servers', JSON.stringify(this.hostedServers));
+        localStorage.setItem('mm_hosted_server_url', url);
+        input.value = '';
+        this.renderHostedServerPicker();
+        this.showToast('Hosted server added.', 'success');
+    }
+
+    async editCustomHostedServer(oldUrl) {
+        const newUrl = await CustomModal.show('prompt', 'Edit Server URL', 'Enter new Server URL:', oldUrl);
+        if (newUrl && newUrl !== oldUrl) {
+            if (newUrl.startsWith('ws://') || newUrl.startsWith('wss://')) {
+                const idx = this.hostedServers.findIndex(s => s.url === oldUrl);
+                if (idx !== -1) {
+                    this.hostedServers[idx].url = Game.normalizeServerUrl(newUrl);
+                    if (this.activeHostedServer === oldUrl) {
+                        this.activeHostedServer = this.hostedServers[idx].url;
+                        localStorage.setItem('mm_hosted_server_url', this.activeHostedServer);
+                    }
+                    localStorage.setItem('mm_hosted_servers', JSON.stringify(this.hostedServers));
+                    this.renderHostedServerPicker();
+                    this.showToast('Server Updated', 'success');
+                }
+            } else {
+                this.showToast('Invalid URL (Must start with ws:// or wss://)', 'error');
+            }
+        }
+    }
+
+    async removeCustomHostedServer(url) {
+        if (!url) return;
+        const confirm = await CustomModal.show('confirm', 'Remove Server', `Remove hosted server: ${url}?`);
+        if (!confirm) return;
+        this.hostedServers = this.hostedServers.filter(server => server.url !== url);
+        const remaining = this.hostedServers[0];
+        this.activeHostedServer = remaining ? remaining.url : '';
+        localStorage.setItem('mm_hosted_servers', JSON.stringify(this.hostedServers));
+        if (this.activeHostedServer) {
+            const activeServer = this.hostedServers.find(s => s.url === this.activeHostedServer);
+            $('hosted-server-url').value = this.activeHostedServer;
+            $('hosted-username').value = activeServer.username;
+            $('hosted-password').value = activeServer.password;
+            localStorage.setItem('mm_hosted_server_url', this.activeHostedServer);
+        } else {
+            $('hosted-server-url').value = 'ws://localhost:4242';
+            $('hosted-username').value = '';
+            $('hosted-password').value = '';
+            localStorage.removeItem('mm_hosted_server_url');
+        }
+        this.renderHostedServerPicker();
+        this.showToast('Hosted server removed.', 'normal');
     }
 
     async refreshServerList() {
@@ -9341,6 +9675,7 @@ class UIManager {
                         localStorage.setItem('mm_hosted_username', msg.username);
                         UI.showToast("Logged in!", "success");
                         $('start-username').value = msg.username;
+                        this.rememberHostedServer($('hosted-server-url').value);
                     }
                 }
                 ws.close();
@@ -9378,6 +9713,7 @@ class UIManager {
                     $('hosted-account-status').innerText = msg.message;
                     if (msg.success) {
                         UI.showToast("Account created! You can now login.", "success");
+                        this.rememberHostedServer($('hosted-server-url').value);
                     } else {
                         UI.showToast(msg.message, "error");
                     }
