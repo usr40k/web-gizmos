@@ -9155,6 +9155,9 @@ class UIManager {
     rememberHostedServer(rawUrl) {
         const url = Game.normalizeServerUrl(rawUrl);
         if (!/^wss?:\/\//i.test(url)) return;
+        if (!/^wss?:\/\//i.test(url)) return;
+        if (!/^wss?:\/\//i.test(url)) return;
+        if (!/^wss?:\/\//i.test(url)) return;
         $('hosted-server-url').value = url;
         const username = $('hosted-username').value.trim();
         const password = $('hosted-password').value;
