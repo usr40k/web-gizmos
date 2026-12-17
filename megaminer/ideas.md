@@ -9,8 +9,8 @@
 **Progression Systems:**
 - [ ] **Skill Tree** - Permanent player upgrades (mining efficiency, fuel economy, cargo capacity, hull reinforcement)
 - [x] **Achievements** - Milestones like "Mine 1000 blocks", "Reach 500 depth", "Find all rare gems"
-- [ ] **Daily/Weekly Challenges** - Special mining objectives with bonus rewards
-- [ ] **Prestige System** - Reset progress for permanent multipliers and exclusive cosmetics
+- [x] **Daily/Weekly Challenges** - Special mining objectives with bonus rewards (daily done; weekly still to do)
+- [x] **Prestige System** - Reset progress for permanent multipliers and exclusive cosmetics
 
 **Social & Multiplayer:**
 - [x] **Trading System** - Direct player-to-player ore/item trading (partially exists but could expand)

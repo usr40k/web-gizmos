@@ -2300,6 +2300,12 @@
                     <h4 style="color:#aaa; border-bottom:1px solid #444;">STATISTICS</h4>
                     <div id="stats-container"></div>
 
+                    <h4 style="color:#aaa; border-bottom:1px solid #444; margin-top:20px;">DAILY CHALLENGES</h4>
+                    <div id="challenges-container"></div>
+
+                    <h4 style="color:#aaa; border-bottom:1px solid #444; margin-top:20px;">PRESTIGE</h4>
+                    <div id="prestige-container"></div>
+
                     <h4 style="color:#aaa; border-bottom:1px solid #444; margin-top:20px;">LEADERBOARD</h4>
                     <div id="leaderboard-container"></div>
                 </div>
@@ -3009,6 +3015,158 @@ class ModalSystem {
 
 const CustomModal = new ModalSystem();
 
+// --- DAILY CHALLENGES & PRESTIGE ---------------------------------------------
+// Counters live in localPlayer.stats (numbers only) so hosted servers persist them
+// through the normal player save and solo mode keeps them in localStorage.
+const Progression = {
+    DAY_MS: 86400000,
+    PRESTIGE_MIN_TIER: 4,
+    PRESTIGE_MIN_MONEY: 50000,
+    PRESTIGE_BONUS: 0.1,
+    KEYS: ['prestige', 'chDay', 'chMinedBase', 'chEarned', 'chDepth', 'chClaim'],
+    _lastTick: 0,
+    _notified: {},
+
+    today() { return Math.floor(Date.now() / this.DAY_MS); },
+    stats() { return Game.localPlayer.stats; },
+    prestige() { return Math.floor(this.stats().prestige || 0); },
+    sellMultiplier() { return 1 + this.PRESTIGE_BONUS * this.prestige(); },
+
+    // The same three goals for everyone on a given UTC day, scaled up by prestige.
+    defs() {
+        const day = this.stats().chDay || this.today();
+        const pick = (list, offset) => list[(day + offset) % list.length];
+        const scale = 1 + 0.25 * this.prestige();
+        const bonus = this.sellMultiplier();
+        return [
+            { id: 'mine', title: 'Mine blocks', target: Math.round(pick([150, 200, 300, 400], 0) * scale), reward: Math.round(500 * bonus), fmt: v => v },
+            { id: 'earn', title: 'Earn money selling ore', target: Math.round(pick([2000, 4000, 6000, 9000], 1) * scale), reward: Math.round(750 * bonus), fmt: v => '$' + v },
+            { id: 'depth', title: 'Reach depth', target: pick([60, 100, 150, 220], 2), reward: Math.round(1000 * bonus), fmt: v => v + 'm' }
+        ];
+    },
+
+    ensureDay() {
+        const st = this.stats();
+        const day = this.today();
+        if (st.chDay !== day) {
+            st.chDay = day;
+            st.chMinedBase = st.totalMined || 0;
+            st.chEarned = 0;
+            st.chDepth = 0;
+            st.chClaim = 0;
+        }
+    },
+
+    progress(def) {
+        const st = this.stats();
+        const raw = def.id === 'mine' ? (st.totalMined || 0) - (st.chMinedBase || 0)
+                  : def.id === 'earn' ? (st.chEarned || 0)
+                  : (st.chDepth || 0);
+        return Math.max(0, Math.min(def.target, Math.floor(raw)));
+    },
+
+    earned(amount) {
+        this.ensureDay();
+        this.stats().chEarned = (this.stats().chEarned || 0) + Math.max(0, amount);
+        this.tick(true);
+    },
+
+    // Cheap enough to call every frame; does real work about once a second.
+    tick(force) {
+        if (!Game.running || !Game.localPlayer || !Game.localPlayer.stats) return;
+        const t = Date.now();
+        if (!force && t - this._lastTick < 1000) return;
+        this._lastTick = t;
+        this.ensureDay();
+        const st = this.stats();
+        st.chDepth = Math.max(st.chDepth || 0, Math.floor(Math.max(0, Game.localPlayer.gridY - 4)));
+        this.defs().forEach((def, i) => {
+            const key = st.chDay + ':' + def.id;
+            if (this.progress(def) >= def.target && !(st.chClaim & (1 << i)) && !this._notified[key]) {
+                this._notified[key] = true;
+                UI.showToast('Challenge complete: ' + def.title + '. Claim it in your Pilot Dashboard.', 'success');
+                Sound.playSound('levelUp');
+            }
+        });
+    },
+
+    claim(i) {
+        this.ensureDay();
+        const st = this.stats();
+        const def = this.defs()[i];
+        if (!def || this.progress(def) < def.target || (st.chClaim & (1 << i))) return;
+        st.chClaim |= (1 << i);
+        Game.localPlayer.money += def.reward;
+        UI.showToast('Claimed $' + def.reward + ' for "' + def.title + '"', 'success');
+        Sound.playSound('success');
+        Game.saveLocalProgress();
+        UI.updateDashboard();
+    },
+
+    canPrestige() {
+        const p = Game.localPlayer;
+        return p.drillTier >= this.PRESTIGE_MIN_TIER && p.money >= this.PRESTIGE_MIN_MONEY;
+    },
+
+    async prestigeNow() {
+        if (!this.canPrestige()) return;
+        const next = this.prestige() + 1;
+        const ok = await CustomModal.show('confirm', 'Prestige',
+            'Reset your money, drill, upgrades and cargo to start over with a permanent +' +
+            Math.round(next * this.PRESTIGE_BONUS * 100) + '% on everything you sell? Achievements, waypoints and blueprints are kept.');
+        if (!ok) return;
+        const p = Game.localPlayer;
+        this.stats().prestige = next;
+        Object.assign(p, {
+            money: 0, drillTier: 0, maxHull: 100, hull: 100, maxFuel: 100, fuel: 100,
+            maxCargo: 50, cargo: 0, heatResist: 0, xrayRange: 3, multiMine: 0,
+            inventory: {}, selectedBlock: TILE_TYPES.CASING
+        });
+        p.gridX = Math.floor(CONSTANTS.MAP_WIDTH / 2);
+        p.gridY = 4;
+        p.nextGridX = p.gridX;
+        p.nextGridY = p.gridY;
+        p.depth = 0;
+        p.x = p.gridX * CONSTANTS.TILE_SIZE;
+        p.y = p.gridY * CONSTANTS.TILE_SIZE;
+        UI.showToast('Prestige ' + next + '! Sell prices are now +' + Math.round(next * this.PRESTIGE_BONUS * 100) + '%.', 'success');
+        Sound.playSound('levelUp');
+        Game.saveLocalProgress();
+        if (Network.hostedNet && Network.hostedNet.sendPlayerData) Network.hostedNet.sendPlayerData();
+        UI.updateDashboard();
+        if (typeof UI.updateHUD === 'function') UI.updateHUD();
+    },
+
+    render() {
+        const box = $('challenges-container');
+        if (!box) return;
+        this.ensureDay();
+        const st = this.stats();
+        const rows = this.defs().map((def, i) => {
+            const have = this.progress(def);
+            const done = have >= def.target;
+            const claimed = !!(st.chClaim & (1 << i));
+            const pct = Math.round((have / def.target) * 100);
+            const action = claimed ? '<span style="color:#2ecc71;">Claimed</span>'
+                : done ? `<button class="btn btn-small btn-success" style="width:auto;" onclick="Progression.claim(${i})">CLAIM $${def.reward}</button>`
+                : `<span style="color:#aaa;">$${def.reward}</span>`;
+            return `<div style="margin-bottom:10px;">
+                <div class="stat-row"><span>${def.title} ${def.fmt(def.target)}</span>${action}</div>
+                <div style="height:6px; background:#222; margin-top:3px;"><div style="height:100%; width:${pct}%; background:${done ? '#2ecc71' : '#00ffff'};"></div></div>
+                <div style="font-size:var(--fs-tiny); color:#777; margin-top:2px;">${def.fmt(have)} / ${def.fmt(def.target)}</div>
+            </div>`;
+        }).join('');
+        const lvl = this.prestige();
+        const p = Game.localPlayer;
+        const prestige = `<div class="stat-row"><span>Prestige level</span><span>${lvl} (+${Math.round(lvl * this.PRESTIGE_BONUS * 100)}% sell value)</span></div>
+            <button class="btn btn-small ${this.canPrestige() ? 'btn-success' : 'btn-neutral'}" style="width:100%; margin-top:6px;" ${this.canPrestige() ? '' : 'disabled'} onclick="Progression.prestigeNow()">PRESTIGE</button>
+            <div style="font-size:var(--fs-tiny); color:#777; margin-top:4px;">Needs drill tier ${this.PRESTIGE_MIN_TIER} and $${this.PRESTIGE_MIN_MONEY}. You have tier ${p.drillTier} and $${Math.floor(p.money)}.</div>`;
+        box.innerHTML = rows;
+        const pbox = $('prestige-container');
+        if (pbox) pbox.innerHTML = prestige;
+    }
+};
+
 let initialTimestamp = null;
 
 
@@ -3594,7 +3752,8 @@ class GameEngine {
             multiMine: this.localPlayer.multiMine,
             vehColor: this.settings.color,
             teleporters: this.localPlayer.teleporters || [],
-            waypoints: this.localPlayer.waypoints || []
+            waypoints: this.localPlayer.waypoints || [],
+            progression: Object.fromEntries(Progression.KEYS.map(k => [k, this.localPlayer.stats[k] || 0]))
         };
         localStorage.setItem('mm_stats_'+this.settings.room, JSON.stringify(data))
     }
@@ -3662,6 +3821,7 @@ class GameEngine {
                 if (data.teleporters) p.teleporters = data.teleporters;
                 if (data.waypoints) p.waypoints = data.waypoints;
                 if (data.multiMine) p.multiMine = data.multiMine;
+                if (data.progression) Progression.KEYS.forEach(k => { if (Number.isFinite(data.progression[k])) p.stats[k] = data.progression[k]; });
                 if (data.vehColor) {
                     this.settings.color = data.vehColor;
                     $('start-color').value = data.vehColor;
@@ -5048,6 +5208,7 @@ class GameEngine {
 
     // --- DEPTH ZONES & BIOMES ---
     updateDepthZones() {
+        Progression.tick();
         const p = this.localPlayer;
         const depth = p.gridY;
         
@@ -5146,6 +5307,7 @@ class GameEngine {
             'max_drill': () => p.drillTier >= 4,
             'craftsman': () => Object.values(p.inventory).some(v => v > 0 && 
                 [TILE_TYPES.IRON_INGOT, TILE_TYPES.GLASS, TILE_TYPES.ALLOY, TILE_TYPES.CRYSTAL].includes(v)),
+            'prestiged': () => (p.stats.prestige || 0) >= 1,
             'biome_hopper': () => ['surface', 'underground', 'cavern', 'deep_cavern', 'magma_chambers', 'the_abyss'].includes(Game.currentBiome)
         };
         
@@ -6949,7 +7111,9 @@ class ShopSystem {
             }
         }
         if (total > 0) {
+            total = Math.floor(total * Progression.sellMultiplier());
             p.money += total;
+            Progression.earned(total);
             p.cargo = 0;
             for(let t in p.inventory) p.cargo += p.inventory[t];
             UI.showToast(`Sold all for $${total}`, "success");
@@ -6965,10 +7129,11 @@ class ShopSystem {
     sellItem(type, amount) {
         const p = Game.localPlayer;
         if(p.inventory[type] >= amount) {
-            let val = TILE_PROPS[type].value * amount;
+            let val = Math.floor(TILE_PROPS[type].value * amount * Progression.sellMultiplier());
             p.inventory[type] -= amount;
             p.cargo -= amount;
             p.money += val;
+            Progression.earned(val);
             UI.showToast(`Sold ${amount} ${TILE_PROPS[type].name}`, "success");
             Sound.playSound('success');
             Game.saveLocalProgress(); // Save on transaction
@@ -9599,6 +9764,7 @@ class UIManager {
             <div class="stat-row"><span>Current health:</span><span>${Math.floor(p.hull)}</span></div>
             <div class="stat-row"><span>Current Money:</span><span>\$${p.money}</span></div>
         `;
+        Progression.render();
         // Leaderboard
         // 1. SAFETY: Handle Game.remotePlayers being null/undefined
         const remote = Game.remotePlayers ? Object.values(Game.remotePlayers) : [];
