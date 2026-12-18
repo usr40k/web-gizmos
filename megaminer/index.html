@@ -4891,14 +4891,14 @@ class GameEngine {
             }
         }
 
-        // Explosive Logic (Host Only)
-        if (this.isAdmin && this.explosives.length > 0) {
+        // Explosive Logic (placer runs it in peer-to-peer mode)
+        if (this.explosives.length > 0) {
             for (let i = this.explosives.length - 1; i >= 0; i--) {
                 let e = this.explosives[i];
                 if (!e.doneAt) e.doneAt = Date.now() + e.timer;
                 if (!e.sent) {
-                    console.log(e)
                     Network.broadcastExplosion(e.x, e.y, e.range, e.timer);
+                    this.explode(e.x, e.y, e.range, e.timer); // the sender never gets its own broadcast back
                     e.sent = true;
                 }
                 if (Date.now() >= e.doneAt) this.explosives.splice(i, 1);
@@ -5101,7 +5101,9 @@ class GameEngine {
                 this.spawnParticle(tx * 32 + 16, ty * 32 + 16, '#95a5a6', 5);
                 Sound.playSound('build');
                 // Host logic: Register explosive timer
-                if (this.isAdmin) {
+                // Hosted servers light the fuse themselves when they see the tile; in
+                // peer-to-peer mode whoever placed it runs the fuse.
+                if (!(Network.useHosted && Network.hostedNet)) {
                     if (type === TILE_TYPES.TNT) this.explosives.push({x:tx, y:ty, range:3, timer: 2000}); // 2s
                     if (type === TILE_TYPES.NUKE) this.explosives.push({x:tx, y:ty, range:10, timer: 5000}); // 5s
                 }
@@ -5163,15 +5165,19 @@ class GameEngine {
             }, 20);
             setTimeout(() => clearInterval(shake), 300);
 
+            // Only players close to the blast vacuum up its ore; everyone still sees the hole.
+            const me = Game.localPlayer;
+            const nearBlast = Math.hypot(me.gridX - cx, me.gridY - cy) <= radius + 8;
+
             for (let y = cy - radius; y <= cy + radius; y++) {
                 for (let x = cx - radius; x <= cx + radius; x++) {
                     if (y > 4 && x >= 0 && x < CONSTANTS.MAP_WIDTH && y < CONSTANTS.MAP_HEIGHT) {
                         if (Math.sqrt((x-cx)**2 + (y-cy)**2) <= radius) {
                             if (Game.map[y][x] !== TILE_TYPES.BEDROCK) {
                                 // console.debug(`Explosion affects tile at (${x},${y}) of type ${TILE_PROPS[Game.map[y][x]].name}`);
-                                if (Game.map[y][x] >= TILE_TYPES.COAL && Game.map[y][x] <= TILE_TYPES.RUBY) {
+                                if (nearBlast && Game.localPlayer.cargo < Game.localPlayer.maxCargo &&
+                                    Game.map[y][x] >= TILE_TYPES.COAL && Game.map[y][x] <= TILE_TYPES.RUBY) {
                                     const oreType = Game.map[y][x];
-                                    console.debug(`Collecting ore: ${TILE_PROPS[oreType].name} (id: ${oreType}) from explosion`);
                                     Game.localPlayer.inventory[oreType]= (Game.localPlayer.inventory[oreType] || 0) + 1;
                                     Game.localPlayer.stats.blocksMined[oreType]= (Game.localPlayer.stats.blocksMined[oreType] || 0) + 1;
                                     Game.localPlayer.stats.totalMined++;
@@ -5190,8 +5196,10 @@ class GameEngine {
 
             // Damage players
             const p = Game.localPlayer;
-            if (Math.abs(p.gridX - cx) < 4 && Math.abs(p.gridY - cy) < 4) {
-                p.hull -= 50;
+            const blastDist = Math.hypot(p.gridX - cx, p.gridY - cy);
+            if (blastDist <= radius + 1) {
+                // TNT hits for 50; a nuke is far deadlier close in and fades with distance.
+                p.hull -= radius >= 10 ? Math.max(40, 160 - blastDist * 10) : 50;
                 Alerts.hit('explosion');
                 UI.showToast("CAUGHT IN EXPLOSION!", "error");
             }
